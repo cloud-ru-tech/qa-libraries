@@ -11,7 +11,7 @@ maintainers = [
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "pydantic>=2.11.5,<3",
+    "pydantic>=2.14.4,<3",
     "pydantic-settings>=2.16.3,<3",
     "pyhumps>=3.8.0,<4",
 ]
