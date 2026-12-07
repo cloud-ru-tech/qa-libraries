@@ -1,6 +1,6 @@
 [project]
 name = "cloudru-qa-grpc-client"
-version = "1.0.0"
+version = "1.0.1"
 description = "Базовый gRPC-клиент"
 authors = [
     { name = "Алексей Кирютин", email = "ayukiryutin@cloud.ru" },

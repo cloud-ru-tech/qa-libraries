@@ -1,6 +1,6 @@
 [project]
 name = "cloudru-qa-pytest-notifier"
-version = "1.0.1"
+version = "1.0.2"
 description = "Pytest-плагин для уведомлений о результатах прогона тестов"
 authors = [
     { name = "Алексей Кирютин", email = "ayukiryutin@cloud.ru" },

@@ -9,7 +9,7 @@ dependencies = [
     "asyncssh>=2.24.2,<3",
 ]
 name = "cloudru-qa-ssh-client"
-version = "1.0.0"
+version = "1.0.1"
 license = "Apache-2.0"
 requires-python = ">=3.13"
 license-files = [

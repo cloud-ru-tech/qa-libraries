@@ -1,6 +1,6 @@
 [project]
 name = "cloudru-qa-pydantic-extensions"
-version = "1.0.0"
+version = "1.0.1"
 description = "Расширения для Pydantic"
 authors = [
     { name = "Алексей Кирютин", email = "ayukiryutin@cloud.ru" },

@@ -506,7 +506,7 @@ source = { editable = "packages/explicit-wait" }
 
 [[package]]
 name = "cloudru-qa-grpc-client"
-version = "1.0.0"
+version = "1.0.1"
 source = { editable = "packages/grpc-client" }
 dependencies = [
     { name = "glom" },
@@ -624,7 +624,7 @@ requires-dist = [
 
 [[package]]
 name = "cloudru-qa-http-client-responses"
-version = "2.0.0"
+version = "2.0.1"
 source = { editable = "packages/http-client-responses" }
 dependencies = [
     { name = "httpx2" },
@@ -772,7 +772,7 @@ requires-dist = [{ name = "pytest", specifier = ">=8.4.0,<10" }]
 
 [[package]]
 name = "cloudru-qa-mcp-client"
-version = "2.0.0"
+version = "2.0.1"
 source = { editable = "packages/mcp-client" }
 dependencies = [
     { name = "anyio" },
@@ -808,7 +808,7 @@ provides-extras = ["structlog"]
 
 [[package]]
 name = "cloudru-qa-pydantic-extensions"
-version = "1.0.0"
+version = "1.0.1"
 source = { editable = "packages/pydantic-extensions" }
 dependencies = [
     { name = "pydantic" },
@@ -836,7 +836,7 @@ provides-extras = ["yaml", "toml"]
 
 [[package]]
 name = "cloudru-qa-pytest-notifier"
-version = "1.0.1"
+version = "1.0.2"
 source = { editable = "packages/pytest-notifier" }
 dependencies = [
     { name = "httpx2" },
@@ -857,7 +857,7 @@ requires-dist = [
 
 [[package]]
 name = "cloudru-qa-ssh-client"
-version = "1.0.0"
+version = "1.0.1"
 source = { editable = "packages/ssh-client" }
 dependencies = [
     { name = "asyncssh" },
