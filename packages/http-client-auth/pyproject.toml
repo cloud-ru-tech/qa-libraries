@@ -31,7 +31,7 @@ classifiers = [
 ]
 dependencies = [
     "cloudru-qa-http-client>=2.0.0,<3",
-    "httpx2>=2.16.2,<3",
+    "httpx2>=2.18.0,<3",
 ]
 
 [project.urls]
