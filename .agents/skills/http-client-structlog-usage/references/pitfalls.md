@@ -89,6 +89,9 @@ as an error.
 
 ## Only JSON bodies are masked
 
+NDJSON (`application/x-ndjson` or `application/ndjson`) is converted into a JSON array and masked
+using the same rules as regular JSON. Custom paths address array items, for example `*.card_number`.
+
 `text/plain` and `application/octet-stream` bodies land in the log as they are. A token inside a plain
 text body will be logged in full.
 

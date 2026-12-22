@@ -14,6 +14,8 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from logging import Logger
 
+    from paramiko import MissingHostKeyPolicy
+
     from .client import ClientOption, InitSSHClient
     from .event_hooks import MaskPattern
     from .types import OperationDecorator, OutputCallback, StructuredLogger
@@ -86,6 +88,19 @@ def with_known_hosts(path: str) -> ClientOption:
 
     def option(client: InitSSHClient) -> None:
         client.known_hosts = path
+
+    return option
+
+
+def with_missing_host_key_policy(policy: MissingHostKeyPolicy) -> ClientOption:
+    """Set the policy for unknown server keys in ``SyncSSHClient``.
+
+    :param policy: Paramiko missing host key policy instance.
+    :return: Client option.
+    """
+
+    def option(client: InitSSHClient) -> None:
+        client.missing_host_key_policy = policy
 
     return option
 

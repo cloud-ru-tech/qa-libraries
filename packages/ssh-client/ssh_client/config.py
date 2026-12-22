@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from paramiko import MissingHostKeyPolicy
+
     from .types import InterruptCallback, OutputCallback
     from .utils.retries import RetryPolicy
 
@@ -16,6 +18,7 @@ class SSHClientConfig:
     password: str | None = None
     private_key_path: str | None = None
     known_hosts: str | None = None
+    missing_host_key_policy: MissingHostKeyPolicy | None = None
     timeout: float = 30
     connection_timeout: float | None = None
     connection_retry: RetryPolicy | None = None

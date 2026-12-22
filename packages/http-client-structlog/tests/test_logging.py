@@ -207,6 +207,157 @@ def test_logs_the_response_json_body(
     assert_that(logger.response).has_body_field("answer", 42)
 
 
+@pytest.mark.parametrize(
+    "content_type",
+    ["application/x-ndjson", "application/ndjson", "Application/X-NDJSON; charset=utf-8"],
+)
+def test_logs_an_ndjson_request_as_a_json_array(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+    content_type: str,
+) -> None:
+    httpx2_mock.add_response(status_code=201)
+    client = build_client("https://bulk.test", with_structlogger(logger))
+
+    client.post("/items", headers={"Content-Type": content_type}, content=b'{"id": 17}\n{"id": 28}\n')
+
+    assert_that(logger.request).has_body('[{"id": 17}, {"id": 28}]')
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        (b'{"count": 3}\n{"count": 8}\n', '[{"count": 3}, {"count": 8}]'),
+        (b'\r\n{"count": 5}\r\n \t\r\n{"count": 9}', '[{"count": 5}, {"count": 9}]'),
+        (b'null\n42\ntrue\n[1, 2]\n"ready"', '[null, 42, true, [1, 2], "ready"]'),
+        ('{"city": "Пермь"}\n'.encode(), '[{"city": "Пермь"}]'),
+        (b"\n \t\r\n", "[]"),
+    ],
+)
+def test_logs_ndjson_response_records_as_a_json_array(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+    content: bytes,
+    expected: str,
+) -> None:
+    httpx2_mock.add_response(headers={"Content-Type": "application/x-ndjson"}, content=content)
+    client = build_client("https://records.test", with_structlogger(logger))
+
+    client.get("/export")
+
+    assert_that(logger.response).has_body(expected)
+
+
+def test_masks_secrets_in_every_ndjson_record(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+) -> None:
+    httpx2_mock.add_response(
+        headers={"Content-Type": "application/ndjson"},
+        content=b'{"token": "first-secret"}\n{"user": {"password": "second-secret", "id": 7}}\n',
+    )
+    client = build_client("https://sessions.test", with_structlogger(logger))
+
+    client.get("/export")
+
+    assert_that(logger.response).has_body('[{"token": "****"}, {"user": {"password": "****", "id": 7}}]')
+
+
+def test_masks_custom_paths_in_the_ndjson_array(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+) -> None:
+    httpx2_mock.add_response(
+        headers={"Content-Type": "application/x-ndjson"},
+        content=b'{"internal_id": "first"}\n{"internal_id": "second"}\n',
+    )
+    client = build_client("https://contacts.test", with_structlogger(logger, sanitize_keys=["*.internal_id"]))
+
+    client.get("/export")
+
+    assert_that(logger.response).has_body('[{"internal_id": "****"}, {"internal_id": "****"}]')
+
+
+def test_indents_ndjson_as_regular_json(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+) -> None:
+    httpx2_mock.add_response(headers={"Content-Type": "application/x-ndjson"}, content=b'{"shape":"oval"}\n')
+    client = build_client("https://shapes.test", with_structlogger(logger, json_indent=2))
+
+    client.get("/export")
+
+    assert_that(logger.response).has_body('[\n  {\n    "shape": "oval"\n  }\n]')
+
+
+def test_trims_ndjson_using_the_json_length_limit(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+) -> None:
+    length_limit = 24
+    configure_logging(LoggingConfig(json_log_maxlength=length_limit))
+    httpx2_mock.add_response(
+        headers={"Content-Type": "application/x-ndjson"},
+        content=b'{"description": "a lengthy record"}\n{"description": "another lengthy record"}\n',
+    )
+    client = build_client("https://reports.test", with_structlogger(logger))
+
+    client.get("/export")
+
+    assert_that(logger.response).has_body_of_length(length_limit)
+
+
+@pytest.mark.parametrize("content", [b'{"token": "hidden"}\ninvalid\n', b'{"id":\n1}\n'])
+def test_marks_malformed_ndjson_without_logging_raw_records(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+    content: bytes,
+) -> None:
+    httpx2_mock.add_response(headers={"Content-Type": "application/x-ndjson"}, content=content)
+    client = build_client("https://invalid.test", with_structlogger(logger))
+
+    client.get("/export")
+
+    assert_that(logger.response).has_body("<Error parse: JSONDecodeError>")
+
+
+async def test_logs_ndjson_with_an_async_client(
+    logger: FakeStructLogger,
+    build_async_client: BuildAsyncClient,
+    httpx2_mock: HTTPXMock,
+) -> None:
+    httpx2_mock.add_response(
+        headers={"Content-Type": "application/x-ndjson"},
+        content=b'{"tick": 4}\n{"tick": 11}\n',
+    )
+    client = build_async_client("https://async-records.test", with_structlogger(logger))
+
+    await client.get("/export")
+
+    assert_that(logger.response).has_body('[{"tick": 4}, {"tick": 11}]')
+
+
+def test_keeps_the_original_ndjson_response_content(
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+) -> None:
+    content = b'{"password":"original"}\n{"id":6}\n'
+    httpx2_mock.add_response(headers={"Content-Type": "application/x-ndjson"}, content=content)
+    client = build_client("https://original.test", with_structlogger(logger))
+
+    response = client.get("/export")
+
+    assert_that(response.content).is_equal_to(content)
+
+
 def test_logs_the_response_headers(logger: FakeStructLogger, build_client: BuildClient, httpx2_mock: HTTPXMock) -> None:
     json_payload_3: dict[str, JsonValue] = {}
     httpx2_mock.add_response(status_code=200, headers={"Content-Type": "application/json"}, json=json_payload_3)
@@ -567,13 +718,17 @@ def test_logs_a_streaming_request(logger: FakeStructLogger, build_client: BuildC
     assert_that(logger.request).has_url("https://cdn.test/archive.zip")
 
 
+@pytest.mark.parametrize("content_type", ["application/json", "application/x-ndjson"])
 def test_leaves_a_streaming_response_body_unread(
-    logger: FakeStructLogger, build_client: BuildClient, httpx2_mock: HTTPXMock
+    logger: FakeStructLogger,
+    build_client: BuildClient,
+    httpx2_mock: HTTPXMock,
+    content_type: str,
 ) -> None:
     json_payload_16: dict[str, JsonValue] = {"items": [1, 2, 3]}
     httpx2_mock.add_response(
         status_code=200,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": content_type},
         json=json_payload_16,
     )
     client = build_client("https://cdn.test", with_structlogger(logger))
@@ -810,13 +965,17 @@ async def test_links_the_async_response_to_its_request(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("content_type", ["application/json", "application/x-ndjson"])
 async def test_leaves_an_async_streaming_response_body_unread(
-    logger: FakeStructLogger, build_async_client: BuildAsyncClient, httpx2_mock: HTTPXMock
+    logger: FakeStructLogger,
+    build_async_client: BuildAsyncClient,
+    httpx2_mock: HTTPXMock,
+    content_type: str,
 ) -> None:
     json_payload_26: dict[str, JsonValue] = {"items": [4, 5]}
     httpx2_mock.add_response(
         status_code=200,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": content_type},
         json=json_payload_26,
     )
     client = build_async_client("https://async.test", with_structlogger(logger))

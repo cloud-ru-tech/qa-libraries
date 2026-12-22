@@ -36,14 +36,20 @@ The body is chosen by the `Content-Type` header:
 | `Content-Type` | `body` holds |
 |---|---|
 | `application/json` | the parsed, masked, re-serialized body |
+| `application/x-ndjson`, `application/ndjson` | nonblank lines parsed as records, masked and serialized as one JSON array |
 | `text/plain` | the text, decoded using the `charset` parameter of the header |
 | `application/octet-stream` | the decoded text, or `<binary content (N bytes)>` when it is not text |
 | anything else | `<not logged, content-type: application/pdf>` |
 | header absent, or empty body | the field is omitted entirely |
 
 So a missing `body` means there was nothing to log; `<not logged, ...>` means there was a body and its
-type is not rendered. Only `application/json` is masked — the other types are logged verbatim, so do
+type is not rendered. JSON and NDJSON bodies are masked — the other types are logged verbatim, so do
 not put secrets into a `text/plain` body.
+
+NDJSON accepts LF and CRLF line endings and a final record without a newline. Blank lines are ignored.
+Every nonblank line must contain one complete JSON value; a malformed record replaces the entire
+logged body with `<Error parse: JSONDecodeError>`. The original HTTP body stays unchanged.
+Custom masking paths address the resulting array, for example `*.internal_id`.
 
 ### Truncation
 
@@ -52,6 +58,7 @@ Length limits come from the global `http_client` config and are applied per cont
 | Content type | Limit | Default |
 |---|---|---|
 | `application/json` | `json_log_maxlength` | unlimited |
+| `application/x-ndjson`, `application/ndjson` | `json_log_maxlength` | unlimited |
 | `text/plain` | `plain_text_log_maxlength` | unlimited |
 | `application/octet-stream` | `octet_stream_log_maxlength` | 1024 characters |
 

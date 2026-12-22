@@ -91,6 +91,18 @@ def test_rejects_unknown_server_key(ssh_server: SSHTestServer, tmp_path: Path) -
         client.connect()
 
 
+def test_uses_missing_host_key_policy_for_unknown_server_key(ssh_server: SSHTestServer, tmp_path: Path) -> None:
+    unknown = tmp_path / "known_hosts"
+    unknown.touch()
+    expected_output = "configured host key policy"
+    with ssh_server.sync(
+        options.with_known_hosts(str(unknown)),
+        options.with_missing_host_key_policy(paramiko.AutoAddPolicy()),
+    ) as client:
+        result = client.execute(f"printf '{expected_output}'", raise_for_status=True)
+    assert_that(result.stdout).is_equal_to(expected_output)
+
+
 async def test_rejects_unknown_server_key_async(ssh_server: SSHTestServer, tmp_path: Path) -> None:
     unknown = tmp_path / "known_hosts"
     unknown.touch()
