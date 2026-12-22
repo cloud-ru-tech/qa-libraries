@@ -148,6 +148,7 @@ Unknown or changed keys are rejected. To use a separate file, set
 * `with_password`: set the username and password for authentication
 * `with_private_key`: set the username and private key path for authentication
 * `with_known_hosts`: choose a trusted server keys file
+* `with_missing_host_key_policy`: set a `paramiko.MissingHostKeyPolicy` instance for unknown server keys (`SyncSSHClient` only)
 * `with_logger`: set a logger for SSH requests and responses
 * `with_structlogger`: set a structured logger for SSH requests and responses (requires the structlog extra)
 * `retry_if_connection_fails`: retry failed connections

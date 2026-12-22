@@ -10,6 +10,8 @@ from .config import SSHClientConfig
 if TYPE_CHECKING:
     from types import TracebackType
 
+    from paramiko import MissingHostKeyPolicy
+
     from .results import LiveSSHResult, SSHResult
     from .types import (
         AsyncCloseable,
@@ -99,6 +101,19 @@ class InitSSHClient:
         :param value: New client setting.
         """
         self._config.known_hosts = value
+
+    @property
+    def missing_host_key_policy(self) -> MissingHostKeyPolicy | None:
+        """Return the configured Paramiko missing host key policy."""
+        return self._config.missing_host_key_policy
+
+    @missing_host_key_policy.setter
+    def missing_host_key_policy(self, value: MissingHostKeyPolicy | None) -> None:
+        """Set the policy for unknown server keys in ``SyncSSHClient``.
+
+        :param value: Policy instance, or ``None`` to use Paramiko's default.
+        """
+        self._config.missing_host_key_policy = value
 
     @property
     def timeout(self) -> float:

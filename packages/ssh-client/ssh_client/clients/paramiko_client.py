@@ -111,6 +111,8 @@ class SyncSSHClient(BaseSSHClient[paramiko.SSHClient]):
             message = "Username must be set by authentication options (with_password or with_private_key)"
             raise ValueError(message)
         self._client = paramiko.SSHClient()
+        if self.missing_host_key_policy is not None:
+            self._client.set_missing_host_key_policy(self.missing_host_key_policy)
         if self.known_hosts is None:
             self._client.load_system_host_keys()
         else:

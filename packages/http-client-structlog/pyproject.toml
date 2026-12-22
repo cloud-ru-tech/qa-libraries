@@ -1,6 +1,6 @@
 [project]
 name = "cloudru-qa-http-client-structlog"
-version = "2.0.0"
+version = "2.0.1"
 description = "Структурированные логи для HTTP-клиента"
 authors = [
     { name = "Алексей Кирютин", email = "ayukiryutin@cloud.ru" },

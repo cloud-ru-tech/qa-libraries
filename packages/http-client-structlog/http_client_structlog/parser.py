@@ -10,8 +10,11 @@ from http_client.utils.logutils import decode, is_buffered, is_streamed, parse_e
 
 from .sanitizer import Sanitizer
 
+type JsonValue = str | int | float | bool | list[JsonValue] | dict[str, JsonValue] | None
+
 STREAMED_CONTENT = "<streamed content>"
 UNKNOWN_TRACE_ID = "<without trace_id>"
+NDJSON_CONTENT_TYPES = ("application/x-ndjson", "application/ndjson")
 _logger = logging.getLogger(__name__)
 
 
@@ -165,14 +168,20 @@ def _render_content(
 ) -> str | None:
     if not content:
         return None
+    if content_type.startswith(NDJSON_CONTENT_TYPES):
+        records = [cast("JsonValue", json.loads(line)) for line in content.split(b"\n") if line.strip()]
+        return _render_json(records, sanitizer, json_indent)
     if content_type.startswith("application/json"):
-        sanitized_body = sanitizer.apply(cast("object", json.loads(content)))
-        return trim(to_json(sanitized_body, json_indent), CFG.json_log_maxlength)
+        return _render_json(cast("JsonValue", json.loads(content)), sanitizer, json_indent)
     if content_type.startswith("text/plain"):
         return trim(decode(value), CFG.plain_text_log_maxlength)
     if content_type.startswith("application/octet-stream"):
         return _render_octet_stream(content)
     return f"<not logged, content-type: {content_type}>" if content_type else None
+
+
+def _render_json(body: JsonValue, sanitizer: Sanitizer, json_indent: int | None) -> str:
+    return trim(to_json(sanitizer.apply(body), json_indent), CFG.json_log_maxlength)
 
 
 def _render_octet_stream(content: bytes) -> str:
